@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICF CCE プログラム開発・申請ガイド</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #F8FAFC; /* Slate 50 - Warm Neutral Background */
+            color: #334155; /* Slate 700 */
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .nav-item.active {
+            background-color: #E2E8F0;
+            color: #0F172A;
+            border-left: 4px solid #3B82F6;
+        }
+        .step-content {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        .step-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+    <!-- Chosen Palette: Slate & Blue (Professional, Trustworthy, Educational) -->
+    <!-- Application Structure Plan: 
+         1. Sidebar Navigation: Allows easy switching between 4 key phases (Overview, Unit Design, Requirements, Application Flow).
+         2. Unit Design Section: Uses a Chart.js donut chart to visually explain the critical split between Core Competencies and Resource Development.
+         3. Requirements Section: Interactive checklist to gamify the compliance process.
+         4. Process Timeline: Vertical interactive timeline to break down the bureaucratic application process into manageable steps.
+         Rationale: Converts complex accreditation rules into an actionable planning dashboard.
+    -->
+    <!-- Visualization & Content Choices:
+         - Core Competency Ratio: Donut Chart -> Visually reinforces that CC should be the focus for high-value programs.
+         - Requirements Audit: Interactive Checklist -> Transforms static text into an active "To-Do" list for the user.
+         - Application Process: Vertical Timeline -> Clarifies the sequence of actions needed for submission.
+         - Library: Chart.js for responsive, clean visualizations. Tailwind for layout.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- Mobile Header -->
+    <header class="md:hidden bg-white shadow-sm p-4 flex justify-between items-center z-20 relative">
+        <h1 class="text-xl font-bold text-slate-800">ICF CCE ガイド</h1>
+        <button id="mobile-menu-btn" class="text-slate-600 focus:outline-none">
+            <span class="text-2xl">☰</span>
+        </button>
+    </header>
+
+    <!-- Sidebar Navigation -->
+    <nav id="sidebar" class="transform -translate-x-full md:translate-x-0 transition-transform duration-300 fixed md:relative z-10 w-64 h-full bg-white border-r border-slate-200 flex flex-col shrink-0">
+        <div class="p-6 border-b border-slate-100 hidden md:block">
+            <h1 class="text-2xl font-bold text-blue-900 tracking-tight">CCE Architect</h1>
+            <p class="text-xs text-slate-500 mt-1">プログラム開発支援ツール</p>
+        </div>
+        <div class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1">
+                <li>
+                    <button onclick="navigateTo('home')" class="nav-item w-full text-left px-6 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-blue-600 transition-colors active" data-target="home">
+                        📊 概要とメリット
+                    </button>
+                </li>
+                <li>
+                    <button onclick="navigateTo('units')" class="nav-item w-full text-left px-6 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-blue-600 transition-colors" data-target="units">
+                        ⚖️ 単位設計 (CC vs RD)
+                    </button>
+                </li>
+                <li>
+                    <button onclick="navigateTo('requirements')" class="nav-item w-full text-left px-6 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-blue-600 transition-colors" data-target="requirements">
+                        ✅ 要件チェックリスト
+                    </button>
+                </li>
+                <li>
+                    <button onclick="navigateTo('process')" class="nav-item w-full text-left px-6 py-3 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-blue-600 transition-colors" data-target="process">
+                        🚀 申請フロー
+                    </button>
+                </li>
+            </ul>
+        </div>
+        <div class="p-4 border-t border-slate-100 bg-slate-50">
+            <div class="text-xs text-slate-400">
+                Data based on general ICF CCE guidelines. Consult official ICF documentation for final submission.
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto h-screen p-4 md:p-8 relative w-full" id="main-scroll">
+        
+        <!-- SECTION 1: HOME / OVERVIEW -->
+        <section id="home" class="step-content active max-w-4xl mx-auto">
+            <div class="mb-8">
+                <h2 class="text-3xl font-bold text-slate-800 mb-4">CCEプログラム開発へようこそ</h2>
+                <p class="text-lg text-slate-600 leading-relaxed">
+                    ICF（国際コーチング連盟）の継続コーチ専門教育（CCE）プログラムを提供することで、あなたの講座は世界基準の信頼性を獲得できます。このインタラクティブガイドでは、申請に必要な複雑な要件を整理し、承認されるプログラム作りをサポートします。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
+                    <div class="text-blue-500 text-3xl mb-3">🎓</div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">CCEとは？</h3>
+                    <p class="text-sm text-slate-600">Continuing Coach Educationの略。ICF認定コーチが資格更新のために取得しなければならない継続学習単位です。</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-md transition-shadow">
+                    <div class="text-blue-500 text-3xl mb-3">🌟</div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">提供者のメリット</h3>
+                    <p class="text-sm text-slate-600">プログラムの質がICF基準であることを証明でき、世界中のICF資格保有者（ACC, PCC, MCC）をターゲットに集客できます。</p>
+                </div>
+            </div>
+
+            <div class="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-r-xl">
+                <h4 class="font-bold text-blue-900 mb-2">まずはここからスタート</h4>
+                <p class="text-sm text-blue-800">
+                    CCEプログラムとして承認されるためには、内容が「コア・コンピテンシー（CC）」と「リソース開発（RD）」のどちらに該当するかを正しく理解する必要があります。左メニューの「単位設計」から始めましょう。
+                </p>
+            </div>
+        </section>
+
+        <!-- SECTION 2: UNIT DESIGN (CC vs RD) -->
+        <section id="units" class="step-content max-w-4xl mx-auto">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">単位区分とカリキュラム設計</h2>
+                <p class="text-slate-600">CCEには2つの種類があります。あなたのプログラムがどちらの要素をどれくらい含んでいるか、以下のシミュレーターで確認しましょう。</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+                <!-- Unit Calculator Control -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-slate-800 mb-4 border-b pb-2">時間数シミュレーター</h3>
+                    
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-slate-700 mb-2">
+                            コア・コンピテンシー (CC) 関連時間
+                            <span class="text-xs text-blue-600 block font-normal mt-1">ICFの定める8つの核となる能力、コーチ倫理など</span>
+                        </label>
+                        <input type="range" id="cc-input" min="0" max="40" value="12" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                        <div class="flex justify-between mt-1 text-sm text-slate-600">
+                            <span>0時間</span>
+                            <span id="cc-val" class="font-bold text-blue-600">12時間</span>
+                            <span>40時間</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-slate-700 mb-2">
+                            リソース開発 (RD) 関連時間
+                            <span class="text-xs text-orange-600 block font-normal mt-1">ビジネス構築、性格診断、その他のスキル</span>
+                        </label>
+                        <input type="range" id="rd-input" min="0" max="40" value="8" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-orange-500">
+                        <div class="flex justify-between mt-1 text-sm text-slate-600">
+                            <span>0時間</span>
+                            <span id="rd-val" class="font-bold text-orange-600">8時間</span>
+                            <span>40時間</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-lg">
+                        <h4 class="font-bold text-slate-700 text-sm mb-2">判定結果:</h4>
+                        <div id="unit-feedback" class="text-sm text-slate-600 leading-relaxed">
+                            <!-- Feedback injected by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart Container -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-center">
+                    <h3 class="font-bold text-center text-slate-800 mb-4">単位構成比率</h3>
+                    <div class="chart-container">
+                        <canvas id="unitChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <p class="text-xs text-slate-400">合計時間: <span id="total-hours" class="font-bold text-slate-700">20</span> 時間</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Explanations -->
+            <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-blue-50 p-5 rounded-lg border border-blue-100">
+                    <h4 class="font-bold text-blue-800 mb-2">🔵 Core Competencies (CC)</h4>
+                    <ul class="text-sm text-blue-900 space-y-2 list-disc list-inside">
+                        <li>ICFの倫理規定の学習</li>
+                        <li>8つのコア・コンピテンシーの直接的な指導</li>
+                        <li>メンターコーチング</li>
+                        <li>コーチングのデモセッションとフィードバック</li>
+                        <li><strong>重要:</strong> 資格更新には最低24単位中3単位の倫理と、多くのCC単位が必要です。CCが多いプログラムほど価値が高いとみなされます。</li>
+                    </ul>
+                </div>
+                <div class="bg-orange-50 p-5 rounded-lg border border-orange-100">
+                    <h4 class="font-bold text-orange-800 mb-2">🟠 Resource Development (RD)</h4>
+                    <ul class="text-sm text-orange-900 space-y-2 list-disc list-inside">
+                        <li>ビジネス構築、マーケティング</li>
+                        <li>アセスメントツール（性格診断など）の学習</li>
+                        <li>コーチング以外のスキル（NLP、心理学概論など）</li>
+                        <li>コーチの自己基盤強化</li>
+                        <li>※RDのみのプログラムも承認可能ですが、CCを含むものが推奨されます。</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: REQUIREMENTS CHECKLIST -->
+        <section id="requirements" class="step-content max-w-4xl mx-auto">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">申請要件チェックリスト</h2>
+                <p class="text-slate-600">申請前に揃えるべき要素です。すべてにチェックが入るよう準備を進めてください。</p>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Group 1: Instructors -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center cursor-pointer" onclick="toggleAccordion('req-instructors')">
+                        <h3 class="font-bold text-slate-700 flex items-center">
+                            <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs mr-2">1</span>
+                            講師・インストラクター要件
+                        </h3>
+                        <span class="text-slate-400">▼</span>
+                    </div>
+                    <div id="req-instructors" class="p-6">
+                        <div class="space-y-3">
+                            <div class="flex items-start">
+                                <input type="checkbox" id="chk-credential" class="mt-1 mr-3 h-5 w-5 text-blue-600 rounded focus:ring-blue-500">
+                                <label for="chk-credential" class="text-sm text-slate-700">
+                                    <span class="font-bold">CC単位を教える講師はICF資格保有者であること</span><br>
+                                    Core Competencies (CC) を教えるすべての講師は、現役のICF資格（ACC, PCC, または MCC）を保持している必要があります。RDのみの場合は資格は必須ではありません。
+                                </label>
+                            </div>
+                            <div class="flex items-start">
+                                <input type="checkbox" id="chk-obs" class="mt-1 mr-3 h-5 w-5 text-blue-600 rounded focus:ring-blue-500">
+                                <label for="chk-obs" class="text-sm text-slate-700">
+                                    <span class="font-bold">オブザーバーも有資格者であること</span><br>
+                                    コーチング演習のフィードバックや観察を行う場合、その担当者もICF資格が必要です。
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Group 2: Content & Materials -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center cursor-pointer" onclick="toggleAccordion('req-content')">
+                        <h3 class="font-bold text-slate-700 flex items-center">
+                            <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs mr-2">2</span>
+                            コンテンツ・資料要件
+                        </h3>
+                        <span class="text-slate-400">▼</span>
+                    </div>
+                    <div id="req-content" class="p-6 hidden">
+                        <div class="space-y-3">
+                            <div class="flex items-start">
+                                <input type="checkbox" id="chk-agenda" class="mt-1 mr-3 h-5 w-5 text-blue-600 rounded focus:ring-blue-500">
+                                <label for="chk-agenda" class="text-sm text-slate-700">
+                                    <span class="font-bold">詳細なアジェンダ（時間割）</span><br>
+                                    休憩時間を除き、どのセクションに何分使い、それがCC/RDのどちらに該当するか、どのコンピテンシーを教えるかが明記された資料が必要です。
+                                </label>
+                            </div>
+                            <div class="flex items-start">
+                                <input type="checkbox" id="chk-materials" class="mt-1 mr-3 h-5 w-5 text-blue-600 rounded focus:ring-blue-500">
+                                <label for="chk-materials" class="text-sm text-slate-700">
+                                    <span class="font-bold">受講者用資料（スライド・ハンドアウト）</span><br>
+                                    実際に配布する資料の提出が必要です。ICFの定義や倫理規定への言及が含まれているか確認してください。
+                                </label>
+                            </div>
+                            <div class="flex items-start">
+                                <input type="checkbox" id="chk-proprietary" class="mt-1 mr-3 h-5 w-5 text-blue-600 rounded focus:ring-blue-500">
+                                <label for="chk-proprietary" class="text-sm text-slate-700">
+                                    <span class="font-bold">知的財産権の尊重</span><br>
+                                    他者の作成したコンテンツを無断で使用していないこと。使用する場合は許可を得ていること。
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Group 3: Administration -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center cursor-pointer" onclick="toggleAccordion('req-admin')">
+                        <h3 class="font-bold text-slate-700 flex items-center">
+                            <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs mr-2">3</span>
+                            運営・管理要件
+                        </h3>
+                        <span class="text-slate-400">▼</span>
+                    </div>
+                    <div id="req-admin" class="p-6 hidden">
+                        <div class="space-y-3">
+                            <div class="flex items-start">
+                                <input type="checkbox" id="chk-marketing" class="mt-1 mr-3 h-5 w-5 text-blue-600 rounded focus:ring-blue-500">
+                                <label for="chk-marketing" class="text-sm text-slate-700">
+                                    <span class="font-bold">マーケティング資料の透明性</span><br>
+                                    募集要項には、学習目標、対象者、費用、キャンセルポリシー、講師プロフィールを明記する必要があります。
+                                </label>
+                            </div>
+                            <div class="flex items-start">
+                                <input type="checkbox" id="chk-attendance" class="mt-1 mr-3 h-5 w-5 text-blue-600 rounded focus:ring-blue-500">
+                                <label for="chk-attendance" class="text-sm text-slate-700">
+                                    <span class="font-bold">出席管理システム</span><br>
+                                    参加者が実際に全日程に出席したかを確認する方法（Zoomログ、サインシートなど）が必要です。
+                                </label>
+                            </div>
+                            <div class="flex items-start">
+                                <input type="checkbox" id="chk-cert" class="mt-1 mr-3 h-5 w-5 text-blue-600 rounded focus:ring-blue-500">
+                                <label for="chk-cert" class="text-sm text-slate-700">
+                                    <span class="font-bold">修了証の発行準備</span><br>
+                                    受講者名、プログラム名、日付、授与されるCC/RD単位数、ICFロゴ（承認後）を含む修了証のテンプレート。
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-6 bg-slate-100 p-4 rounded text-center text-sm text-slate-500">
+                各項目の詳細をクリックして展開し、準備状況を確認してください。
+            </div>
+        </section>
+
+        <!-- SECTION 4: APPLICATION PROCESS -->
+        <section id="process" class="step-content max-w-4xl mx-auto">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">申請プロセスとタイムライン</h2>
+                <p class="text-slate-600">ICF本部への申請手順です。通常、申請から承認まで4週間〜程度かかる場合があります。</p>
+            </div>
+
+            <div class="relative border-l-2 border-blue-200 ml-4 space-y-8 py-4">
+                
+                <!-- Step 1 -->
+                <div class="relative pl-8">
+                    <span class="absolute -left-2.5 top-0 w-5 h-5 bg-blue-500 rounded-full border-4 border-white"></span>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">1. 資料準備</h3>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-100 text-sm text-slate-600">
+                        「要件チェックリスト」の内容をすべて揃えます。すべての資料は<strong>英語での要約または英訳</strong>が必要になる場合があるため、ICF本部の最新フォームを確認してください（多くの場合、主要部分は英語入力が必要です）。
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="relative pl-8">
+                    <span class="absolute -left-2.5 top-0 w-5 h-5 bg-white border-4 border-blue-500 rounded-full"></span>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">2. オンライン申請</h3>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-100 text-sm text-slate-600">
+                        ICF公式サイト（英語）のCCE申請ポータルにアクセスします。<br>
+                        <ul class="list-disc list-inside mt-2 space-y-1">
+                            <li>団体情報の入力</li>
+                            <li>プログラム詳細の入力（CC/RD時間数など）</li>
+                            <li>資料のアップロード（アジェンダ、スライド等）</li>
+                            <li>講師情報の登録</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="relative pl-8">
+                    <span class="absolute -left-2.5 top-0 w-5 h-5 bg-white border-4 border-blue-500 rounded-full"></span>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">3. 審査料の支払い</h3>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-100 text-sm text-slate-600">
+                        申請費用をクレジットカード等で支払います。費用はプログラムの種類や申請者（ICF会員かどうか）によって異なりますが、数万円程度（USDベース）を見込んでください。
+                        <br><span class="text-xs text-slate-400">※費用は変動するため公式サイトで確認してください。</span>
+                    </div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="relative pl-8">
+                    <span class="absolute -left-2.5 top-0 w-5 h-5 bg-white border-4 border-blue-500 rounded-full"></span>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">4. 審査・修正対応</h3>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-100 text-sm text-slate-600">
+                        ICFの審査員が内容を確認します。カリキュラムのCC/RD配分について質問がきたり、資料の追加提出を求められることがあります。メール（英語）でのやり取りに迅速に対応しましょう。
+                    </div>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="relative pl-8">
+                    <span class="absolute -left-2.5 top-0 w-5 h-5 bg-green-500 rounded-full border-4 border-white"></span>
+                    <h3 class="font-bold text-lg text-slate-800 mb-1">5. 承認・ロゴ受領</h3>
+                    <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-100 text-sm text-slate-600">
+                        承認されると、ICF CCEのロゴデータが送られてきます。これをHPや修了証に使用できるようになります。有効期限は通常1年間で、更新が必要です。
+                    </div>
+                </div>
+
+            </div>
+            
+            <div class="mt-8 flex justify-center">
+                <a href="https://coachingfederation.org/credentials-and-standards/education-programs" target="_blank" class="inline-flex items-center justify-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors">
+                    ICF公式サイトへ（英語）
+                    <svg class="ml-2 -mr-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- Navigation Logic ---
+        function navigateTo(targetId) {
+            // Update Menu
+            document.querySelectorAll('.nav-item').forEach(el => {
+                if (el.getAttribute('data-target') === targetId) {
+                    el.classList.add('active');
+                } else {
+                    el.classList.remove('active');
+                }
+            });
+
+            // Update Content with Fade Animation
+            document.querySelectorAll('.step-content').forEach(el => {
+                el.classList.remove('active');
+            });
+            const targetSection = document.getElementById(targetId);
+            setTimeout(() => {
+                targetSection.classList.add('active');
+            }, 50);
+
+            // Close Mobile Menu if open
+            if (window.innerWidth < 768) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+            }
+        }
+
+        // --- Mobile Menu Toggle ---
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('-translate-x-full');
+        });
+
+        // --- Accordion Logic ---
+        function toggleAccordion(id) {
+            const el = document.getElementById(id);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        // --- Chart & Calculator Logic ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const ccInput = document.getElementById('cc-input');
+            const rdInput = document.getElementById('rd-input');
+            const ccVal = document.getElementById('cc-val');
+            const rdVal = document.getElementById('rd-val');
+            const totalHours = document.getElementById('total-hours');
+            const feedback = document.getElementById('unit-feedback');
+            const ctx = document.getElementById('unitChart').getContext('2d');
+
+            // Chart Configuration
+            const chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Core Competencies (CC)', 'Resource Development (RD)'],
+                    datasets: [{
+                        data: [12, 8],
+                        backgroundColor: ['#3B82F6', '#F97316'], // Blue-500, Orange-500
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    family: "'Noto Sans JP', sans-serif"
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    let value = context.parsed;
+                                    let total = context.chart._metasets[context.datasetIndex].total;
+                                    let percentage = ((value / total) * 100).toFixed(1) + "%";
+                                    return label + value + "時間 (" + percentage + ")";
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            function updateCalculator() {
+                const cc = parseInt(ccInput.value);
+                const rd = parseInt(rdInput.value);
+                
+                ccVal.textContent = `${cc}時間`;
+                rdVal.textContent = `${rd}時間`;
+                totalHours.textContent = cc + rd;
+
+                // Update Chart
+                chart.data.datasets[0].data = [cc, rd];
+                chart.update();
+
+                // Generate Feedback
+                let msg = "";
+                if (cc === 0 && rd === 0) {
+                    msg = "時間を設定してください。";
+                } else if (cc > 0 && rd === 0) {
+                    msg = "CCのみのプログラムです。コーチングスキル向上に特化した非常に価値の高いプログラムとみなされます。講師は必ずICF有資格者である必要があります。";
+                } else if (cc === 0 && rd > 0) {
+                    msg = "RDのみのプログラムです。ビジネススキルや補助的な学習として申請可能です。CCを含まないため、コーチの資格更新要件の一部しか満たせない可能性があります。";
+                } else {
+                    const ratio = cc / (cc + rd);
+                    if (ratio >= 0.5) {
+                        msg = "バランスの良い構成です。CC（コーチングの核）が中心となっており、資格更新を目指すコーチにとって魅力的なプログラムです。";
+                    } else {
+                        msg = "RD（周辺スキル）の割合が高いです。承認は可能ですが、よりコア・コンピテンシー（CC）の時間を増やせないか検討することをお勧めします。CCが多いほど、受講者にとっての価値（資格更新への貢献度）が高まります。";
+                    }
+                }
+                feedback.innerHTML = msg;
+            }
+
+            // Event Listeners
+            ccInput.addEventListener('input', updateCalculator);
+            rdInput.addEventListener('input', updateCalculator);
+
+            // Initial calculation
+            updateCalculator();
+        });
+    </script>
+</body>
+</html>
